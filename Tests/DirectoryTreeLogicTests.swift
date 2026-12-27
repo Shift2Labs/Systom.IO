@@ -186,4 +186,37 @@ extension SystomLogicTests {
         expect(!DirectoryTreeLogic.isAncestor(URL(fileURLWithPath: "/"), of: URL(fileURLWithPath: "/")),
                "/ is not ancestor of itself")
     }
+
+    static func testDirectoryTreeDepthIndent() {
+        expect(DirectoryTreeLogic.baseIndentPerLevel == 14, "base indent is 14pt")
+        expect(DirectoryTreeLogic.leadingIndent(depth: 0, zoom: 1.0) == 0, "root depth → 0")
+        expect(DirectoryTreeLogic.leadingIndent(depth: 1, zoom: 1.0) == 14, "depth 1 at 100%")
+        expect(DirectoryTreeLogic.leadingIndent(depth: 2, zoom: 1.0) == 28, "depth 2 at 100%")
+        expect(DirectoryTreeLogic.leadingIndent(depth: 3, zoom: 1.0) == 42, "depth 3 at 100%")
+        expect(DirectoryTreeLogic.leadingIndent(depth: -1, zoom: 1.0) == 0, "negative depth clamps")
+
+        expect(
+            DirectoryTreeLogic.leadingIndent(depth: 1, zoom: 2.0) == 28,
+            "indent scales with 200% zoom"
+        )
+        expect(
+            DirectoryTreeLogic.leadingIndent(depth: 2, zoom: 0.75) == 21,
+            "indent scales with 75% zoom"
+        )
+        expect(
+            DirectoryTreeLogic.nestedChildIndent(zoom: 1.0) == 14,
+            "nested child step matches depth-1 indent"
+        )
+        expect(
+            DirectoryTreeLogic.nestedChildIndent(zoom: 1.5) == 21,
+            "nested child step scales at 150%"
+        )
+
+        let metrics = ZoomLogic.TreeMetrics.at(1.0)
+        expect(metrics.indentPerLevel == 14, "TreeMetrics indent at 100%")
+        expect(metrics.rowVerticalPadding == 1, "compact row vertical padding")
+        let metricsZoom = ZoomLogic.TreeMetrics.at(2.0)
+        expect(metricsZoom.indentPerLevel == 28, "TreeMetrics indent at 200%")
+        expect(metricsZoom.rowVerticalPadding == 2, "row padding scales with zoom")
+    }
 }

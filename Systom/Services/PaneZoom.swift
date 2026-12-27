@@ -129,17 +129,21 @@ extension ZoomLogic {
         var labelSpacing: CGFloat
         var sectionHeaderSize: CGFloat
         var captionSize: CGFloat
+        /// Leading inset added per nested DisclosureGroup level.
+        var indentPerLevel: CGFloat
 
         static func at(_ zoom: Double) -> TreeMetrics {
             let z = CGFloat(clamp(zoom))
             return TreeMetrics(
                 iconSize: 11 * z,
                 nameSize: 12 * z,
-                rowVerticalPadding: 2 * z,
+                // Keep rows compact; DisclosureGroup already adds some chrome.
+                rowVerticalPadding: 1 * z,
                 rowHorizontalPadding: 4 * z,
                 labelSpacing: 6 * z,
                 sectionHeaderSize: 11 * z,
-                captionSize: 10 * z
+                captionSize: 10 * z,
+                indentPerLevel: DirectoryTreeLogic.baseIndentPerLevel * z
             )
         }
     }
