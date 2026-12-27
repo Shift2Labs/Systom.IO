@@ -23,12 +23,10 @@ struct ContentView: View {
     /// Tree re-roots under Home when browsing there; otherwise under `/` so
     /// Favorites like Applications / Root stay expandable.
     private var treeRoot: URL {
-        let home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL
-        let current = navigation.currentURL.standardizedFileURL
-        if current.path == home.path || current.path.hasPrefix(home.path + "/") {
-            return home
-        }
-        return URL(fileURLWithPath: "/")
+        DirectoryTreeLogic.treeRoot(
+            current: navigation.currentURL,
+            home: FileManager.default.homeDirectoryForCurrentUser
+        )
     }
 
     var body: some View {

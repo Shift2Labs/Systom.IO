@@ -29,7 +29,8 @@ enum CloudDownloadState: String, Sendable, Equatable {
 }
 
 struct FileNode: Identifiable, Hashable, Sendable {
-    var id: URL { url }
+    /// Standardized path — stable for ForEach / tree identity (not raw URL).
+    var id: String { url.standardizedFileURL.path }
     let url: URL
     let name: String
     let isDirectory: Bool

@@ -22,20 +22,27 @@ struct DirectoryTreeView: View {
     @ObservedObject private var openWith = OpenWithCoordinator.shared
 
     var body: some View {
-        List {
-            TreeNodeRow(
-                url: rootURL,
-                name: rootLabel(rootURL),
-                store: store,
-                navigation: navigation,
-                preferences: preferences,
-                moveCoordinator: moveCoordinator,
-                contextActions: treeContextActions,
-                onPerformMove: onPerformMove,
-                depth: 0
-            )
+        // ScrollView + DisclosureGroup (not List/sidebar outline). List +
+        // DisclosureGroup uses SwiftUI OutlineListCoordinator / NSOutlineView,
+        // which asserts when collapsing a root whose children changed under it.
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                TreeNodeRow(
+                    url: rootURL,
+                    name: rootLabel(rootURL),
+                    store: store,
+                    navigation: navigation,
+                    preferences: preferences,
+                    moveCoordinator: moveCoordinator,
+                    contextActions: treeContextActions,
+                    onPerformMove: onPerformMove
+                )
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 4)
         }
-        .listStyle(.sidebar)
+        .background(Color(nsColor: .controlBackgroundColor))
         .onAppear {
             store.loadChildren(of: rootURL)
             store.setExpanded(rootURL, true)
@@ -157,7 +164,7 @@ struct DirectoryTreeView: View {
 
         let rootPath = rootURL.standardizedFileURL.path
         let targetPath = url.standardizedFileURL.path
-        guard targetPath.hasPrefix(rootPath) else { return }
+        guard DirectoryTreeLogic.isAncestor(rootURL, of: url) || rootPath == targetPath else { return }
 
         let relative = String(targetPath.dropFirst(rootPath.count))
             .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
@@ -330,7 +337,6 @@ private struct TreeNodeRow: View {
     @ObservedObject var moveCoordinator: FileMoveCoordinator
     var contextActions: FileContextActions
     var onPerformMove: ([URL], URL) -> Void
-    let depth: Int
 
     @State private var isDropTargeted = false
     @State private var isRenaming = false
@@ -350,7 +356,10 @@ private struct TreeNodeRow: View {
     }
 
     private var children: [FileNode] {
-        store.children(of: url, hideHidden: navigation.hideHidden).filter(\.isDirectory)
+        DirectoryTreeLogic.directoryChildren(
+            from: store.children(of: url, hideHidden: navigation.hideHidden),
+            hideHidden: false
+        )
     }
 
     private var isExpanded: Binding<Bool> {
@@ -362,18 +371,22 @@ private struct TreeNodeRow: View {
 
     var body: some View {
         DisclosureGroup(isExpanded: isExpanded) {
-            ForEach(children) { child in
-                TreeNodeRow(
-                    url: child.url,
-                    name: child.name,
-                    store: store,
-                    navigation: navigation,
-                    preferences: preferences,
-                    moveCoordinator: moveCoordinator,
-                    contextActions: contextActions,
-                    onPerformMove: onPerformMove,
-                    depth: depth + 1
-                )
+            // Only materialize child rows while expanded so collapse cannot
+            // race a mutating ForEach identity list under an outline coordinator.
+            if store.isExpanded(url) {
+                ForEach(children, id: \.id) { child in
+                    TreeNodeRow(
+                        url: child.url,
+                        name: child.name,
+                        store: store,
+                        navigation: navigation,
+                        preferences: preferences,
+                        moveCoordinator: moveCoordinator,
+                        contextActions: contextActions,
+                        onPerformMove: onPerformMove
+                    )
+                    .id(child.id)
+                }
             }
         } label: {
             let metrics = ZoomLogic.TreeMetrics.at(preferences.treeZoom)
@@ -426,16 +439,8 @@ private struct TreeNodeRow: View {
                 .accessibilityHint("Go to folder")
                 .accessibilityAddTraits(isCurrent ? [.isSelected, .isButton] : .isButton)
         }
+        .id(DirectoryTreeLogic.stableID(for: url))
         .accessibilityElement(children: .contain)
-        .onAppear {
-            if depth == 0 {
-                store.setExpanded(url, true)
-            } else if url.path != "/",
-                      navigation.currentURL.path.hasPrefix(url.path),
-                      navigation.currentURL != url {
-                store.setExpanded(url, true)
-            }
-        }
         .onChange(of: url) { _, _ in
             if isRenaming {
                 commitRename(save: false)
