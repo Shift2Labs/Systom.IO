@@ -87,6 +87,7 @@ enum SystomLogicTests {
         testDirectoryTreeExpansionBookkeeping()
         testDirectoryTreeRootSelection()
         testDirectoryTreeAncestorCheck()
+        testDirectoryTreeDepthIndent()
         if failures == 0 {
             print("All tests passed.")
         } else {

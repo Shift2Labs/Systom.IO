@@ -105,9 +105,12 @@ extension SystomLogicTests {
         let tree = ZoomLogic.TreeMetrics.at(1.0)
         expect(tree.iconSize == 11, "tree icon base")
         expect(tree.nameSize == 12, "tree name base")
+        expect(tree.indentPerLevel == 14, "tree indent base")
+        expect(tree.rowVerticalPadding == 1, "tree row padding compact")
         let tree2 = ZoomLogic.TreeMetrics.at(2.0)
         expect(tree2.iconSize == 22, "tree icon at 200%")
         expect(tree2.nameSize == 24, "tree name at 200%")
+        expect(tree2.indentPerLevel == 28, "tree indent at 200%")
 
         let list = ZoomLogic.ListMetrics.at(1.0)
         expect(list.rowHeight == 22, "list row height base")

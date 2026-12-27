@@ -35,7 +35,8 @@ struct DirectoryTreeView: View {
                     preferences: preferences,
                     moveCoordinator: moveCoordinator,
                     contextActions: treeContextActions,
-                    onPerformMove: onPerformMove
+                    onPerformMove: onPerformMove,
+                    depth: 0
                 )
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -337,6 +338,7 @@ private struct TreeNodeRow: View {
     @ObservedObject var moveCoordinator: FileMoveCoordinator
     var contextActions: FileContextActions
     var onPerformMove: ([URL], URL) -> Void
+    let depth: Int
 
     @State private var isDropTargeted = false
     @State private var isRenaming = false
@@ -370,6 +372,7 @@ private struct TreeNodeRow: View {
     }
 
     var body: some View {
+        let metrics = ZoomLogic.TreeMetrics.at(preferences.treeZoom)
         DisclosureGroup(isExpanded: isExpanded) {
             // Only materialize child rows while expanded so collapse cannot
             // race a mutating ForEach identity list under an outline coordinator.
@@ -383,13 +386,13 @@ private struct TreeNodeRow: View {
                         preferences: preferences,
                         moveCoordinator: moveCoordinator,
                         contextActions: contextActions,
-                        onPerformMove: onPerformMove
+                        onPerformMove: onPerformMove,
+                        depth: depth + 1
                     )
                     .id(child.id)
                 }
             }
         } label: {
-            let metrics = ZoomLogic.TreeMetrics.at(preferences.treeZoom)
             labelContent
                 .contentShape(Rectangle())
                 .padding(.vertical, metrics.rowVerticalPadding)
@@ -439,6 +442,9 @@ private struct TreeNodeRow: View {
                 .accessibilityHint("Go to folder")
                 .accessibilityAddTraits(isCurrent ? [.isSelected, .isButton] : .isButton)
         }
+        // ScrollView DisclosureGroup does not indent like List/outline — pad
+        // each nested level so chevron + icon step in (accumulates with depth).
+        .padding(.leading, depth > 0 ? metrics.indentPerLevel : 0)
         .id(DirectoryTreeLogic.stableID(for: url))
         .accessibilityElement(children: .contain)
         .onChange(of: url) { _, _ in

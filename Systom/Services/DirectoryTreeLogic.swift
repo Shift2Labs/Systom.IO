@@ -97,4 +97,21 @@ enum DirectoryTreeLogic {
         }
         return b == a || b.hasPrefix(a + "/")
     }
+
+    /// Base leading inset per nesting level at 100% zoom (points).
+    /// Matches typical AppKit outline / sidebar tree indentation.
+    static let baseIndentPerLevel: CGFloat = 14
+
+    /// Absolute leading inset for a row at `depth` (0 = root). Scales with zoom.
+    static func leadingIndent(depth: Int, zoom: Double) -> CGFloat {
+        let levels = max(0, depth)
+        let z = ZoomLogic.clamp(zoom)
+        return CGFloat(levels) * baseIndentPerLevel * CGFloat(z)
+    }
+
+    /// Indent added for one nested child level (used with nested DisclosureGroups
+    /// so padding accumulates correctly: depth N → N × per-level).
+    static func nestedChildIndent(zoom: Double) -> CGFloat {
+        leadingIndent(depth: 1, zoom: zoom)
+    }
 }
