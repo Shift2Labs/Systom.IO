@@ -80,6 +80,13 @@ enum SystomLogicTests {
         testPaneZoomPersistence()
         testPaneZoomMetricsScale()
         testAppPreferencesZoomAPI()
+        testDirectoryTreeStableIDs()
+        testDirectoryTreeUniqueIDsAndDedup()
+        testDirectoryTreeChildrenFiltering()
+        testDirectoryTreeChildrenUpdateBehavior()
+        testDirectoryTreeExpansionBookkeeping()
+        testDirectoryTreeRootSelection()
+        testDirectoryTreeAncestorCheck()
         if failures == 0 {
             print("All tests passed.")
         } else {

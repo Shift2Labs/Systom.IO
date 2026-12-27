@@ -28,7 +28,9 @@ swiftc \
   Tests/LocationsDiscoveryLogicTests.swift \
   Tests/SystomSyntaxLogicTests.swift \
   Tests/PaneZoomLogicTests.swift \
+  Tests/DirectoryTreeLogicTests.swift \
   Systom/Services/PaneZoom.swift \
+  Systom/Services/DirectoryTreeLogic.swift \
   Systom/Services/LocationsDiscoveryLogic.swift \
   Systom/Models/FileNode.swift \
   Systom/Models/ContentFormatter.swift \

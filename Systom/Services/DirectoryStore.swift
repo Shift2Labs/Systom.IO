@@ -48,16 +48,21 @@ final class DirectoryStore: ObservableObject {
     }
 
     func setExpanded(_ url: URL, _ expanded: Bool) {
-        let key = standardized(url)
-        if expanded {
-            let inserted = expandedURLs.insert(key).inserted
-            if inserted {
-                loadChildren(of: key)
-            }
-        } else {
-            expandedURLs.remove(key)
+        let result = DirectoryTreeLogic.applyingExpansion(
+            expandedURLs,
+            url: url,
+            expanded: expanded
+        )
+        guard result.didChange else { return }
+        expandedURLs = result.expanded
+        if result.shouldLoadChildren {
+            loadChildren(of: standardized(url))
         }
-        syncWatches()
+        // Defer watch sync so expansion binding updates (collapse) are not
+        // paired with another published mutation in the same turn.
+        Task { @MainActor [weak self] in
+            self?.syncWatches()
+        }
     }
 
     /// Keep the detail list’s folder (and expanded tree folders) live-watched.
@@ -169,9 +174,15 @@ final class DirectoryStore: ObservableObject {
             self.inFlight[key] = nil
             switch result {
             case .success(let nodes):
-                self.childrenByParent[key] = nodes
+                let previous = self.childrenByParent[key]
+                self.childrenByParent[key] = DirectoryTreeLogic.updatedChildren(
+                    previous: previous,
+                    incoming: nodes
+                )
                 self.errorsByURL[key] = nil
             case .failure(let error):
+                // Keep a concrete empty array after a completed load (not nil)
+                // so outline/disclosure children don't toggle optional presence.
                 self.childrenByParent[key] = []
                 self.errorsByURL[key] = AccessError.message(for: error)
             }
